@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <iomanip>
+#include <sstream>
 
 const long long BASE = 1000000000LL; // 10^9
 const int DIGITS = 9;
@@ -92,6 +93,15 @@ public:
     LongNumber(const LongNumber& other) = default;
     LongNumber& operator=(const LongNumber& other) = default;
 
+    // Унарный минус
+    LongNumber operator-() const {
+        LongNumber result = *this;
+        if (result != LongNumber(0)) {
+            result.is_negative = !result.is_negative;
+        }
+        return result;
+    }
+
     // Вспомогательные методы сравнения (публичные для friend-функций)
     bool abs_less(const LongNumber& other) const {
         if (digits.size() != other.digits.size())
@@ -106,6 +116,25 @@ public:
     bool abs_equal(const LongNumber& other) const {
         return digits == other.digits;
     }
+
+    bool isEven() const {
+        return digits.empty() || (digits[0] % 2 == 0);
+    }
+
+    std::string toString() const {
+        if (digits.empty() || (digits.size() == 1 && digits[0] == 0)) {
+            return "0";
+        }
+        std::ostringstream oss;
+        if (is_negative) oss << '-';
+        oss << digits.back();
+        for (int i = (int)digits.size() - 2; i >= 0; --i) {
+            oss << std::setw(DIGITS) << std::setfill('0') << digits[i];
+        }
+        return oss.str();
+    }
+
+    size_t size() const { return digits.size(); }
 
     // Дружественные функции
     friend std::ostream& operator<<(std::ostream& os, const LongNumber& num);
@@ -123,21 +152,28 @@ public:
     friend bool operator>(const LongNumber& a, const LongNumber& b);
     friend bool operator<=(const LongNumber& a, const LongNumber& b);
     friend bool operator>=(const LongNumber& a, const LongNumber& b);
+
+    LongNumber& operator+=(const LongNumber& other) {
+        *this = *this + other;
+        return *this;
+    }
+    LongNumber& operator-=(const LongNumber& other) {
+        *this = *this - other;
+        return *this;
+    }
+    LongNumber& operator*=(const LongNumber& other) {
+        *this = *this * other;
+        return *this;
+    }
+    LongNumber& operator%=(const LongNumber& other) {
+        *this = *this % other;
+        return *this;
+    }
 };
 
 // ===== ВЫВОД =====
 std::ostream& operator<<(std::ostream& os, const LongNumber& num) {
-    if (num.digits.empty() || (num.digits.size() == 1 && num.digits[0] == 0)) {
-        return os << "0";
-    }
-    if (num.is_negative) {
-        os << '-';
-    }
-    os << num.digits.back();
-    for (int i = (int)num.digits.size() - 2; i >= 0; --i) {
-        os << std::setw(DIGITS) << std::setfill('0') << num.digits[i];
-    }
-    return os;
+    return os << num.toString();
 }
 
 // ===== СЛОЖЕНИЕ =====
@@ -162,7 +198,7 @@ LongNumber operator+(const LongNumber& a, const LongNumber& b) {
     }
 
     LongNumber result;
-    result.digits.clear(); // ← КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ
+    result.digits.clear(); 
     long long carry = 0;
     size_t i = 0;
     size_t max_size = std::max(a.digits.size(), b.digits.size());
@@ -208,7 +244,7 @@ LongNumber operator-(const LongNumber& a, const LongNumber& b) {
     }
 
     LongNumber result;
-    result.digits.clear(); // ← ОЧИСТКА
+    result.digits.clear(); 
     long long borrow = 0;
     for (size_t i = 0; i < abs_a.digits.size(); ++i) {
         long long sub = abs_a.digits[i] - borrow;
@@ -231,7 +267,7 @@ LongNumber operator-(const LongNumber& a, const LongNumber& b) {
 LongNumber operator*(const LongNumber& a, long long k) {
     if (k == 0) return LongNumber(0);
     LongNumber result;
-    result.digits.clear(); // ← ОЧИСТКА
+    result.digits.clear(); 
     bool neg = a.is_negative;
     if (k < 0) {
         neg = !neg;
@@ -326,10 +362,16 @@ LongNumber operator/(const LongNumber& a, const LongNumber& b) {
     return result;
 }
 
+
+
 // ===== ОСТАТОК =====
 LongNumber operator%(const LongNumber& a, const LongNumber& b) {
     if (b == LongNumber(0)) throw std::invalid_argument("division by zero");
     return a - (a / b) * b;
+}
+
+LongNumber operator%(const LongNumber& a, int b) {
+    return a % LongNumber(b);
 }
 
 // ===== СРАВНЕНИЯ =====
